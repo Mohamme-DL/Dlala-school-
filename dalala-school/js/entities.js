@@ -307,7 +307,7 @@ const ENT = {
   users: {
     icon: 'shield', edit: ['admin'],
     fields: [
-      { k: 'username', type: 'text', req: 1, list: 1, unique: 1, dir: 'ltr' },
+      { k: 'username', type: 'text', req: 1, list: 1, unique: 1, dir: 'auto' },
       { k: 'password', type: 'password', req: 1, dir: 'ltr' },
       { k: 'name', type: 'text', req: 1, list: 1, show: r => loc(r) },
       { k: 'nameEn', type: 'text', dir: 'ltr' },

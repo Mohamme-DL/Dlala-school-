@@ -102,7 +102,7 @@ function renderLogin() {
       <button class="icon-btn" data-act="theme">${icon(isDark() ? 'sun' : 'moon')}</button></div>
       <form id="login-form" class="lf-box"><div class="lf-logo">${LOGO}<div><b>${t('appName')}</b><small>${esc(loc(S(), 'schoolName'))}</small></div></div>
         <h2>${t('signIn')}</h2><p class="muted">${t('signInSub')}</p>
-        <label class="field"><span>${t('username')}</span><input class="input" name="u" autocomplete="username" dir="ltr" required></label>
+        <label class="field"><span>${t('username')}</span><input class="input" name="u" autocomplete="username" dir="auto" required></label>
         <label class="field"><span>${t('password')}</span><input class="input" name="p" type="password" autocomplete="current-password" dir="ltr" required></label>
         <div class="form-err" hidden>${t('loginError')}</div>
         <button class="btn primary block" type="submit">${t('signIn')}</button>
