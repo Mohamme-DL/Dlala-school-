@@ -209,6 +209,7 @@ const ACT = {
   'cert-export': el => exportCSV(`candidates-grade${el.dataset.g}`, certHeaders(), certRows(+el.dataset.g), `${t(+el.dataset.g === 9 ? 'cert9' : 'cert12')} — ${t('candidates')}`),
   'cert-print': el => printHTML(`${printHeader(t(+el.dataset.g === 9 ? 'cert9' : 'cert12') + ' — ' + t('candidates'))}<table class="ptable small"><thead><tr><th>#</th>${certHeaders().slice(0, 9).map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>
     ${certRows(+el.dataset.g).map((r, i) => `<tr><td>${i + 1}</td>${r.slice(0, 9).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table><div class="psign"><div>${t('f_supervision')}</div><div>${t('principal')}: ${esc(loc(S(), 'principal'))}</div><div>${t('stamp')}</div></div>`, { name: 'candidates', title: t(+el.dataset.g === 9 ? 'cert9' : 'cert12') + ' — ' + t('candidates'), wide: true }),
+  'set-mode': el => { const m = el.dataset.mode === 'finance' ? 'finance' : 'full'; if (!USER || USER.role !== 'admin') return toast(t('noPermission'), 'err'); S().mode = m; DB.save(); toast(t('modeSwitched')); location.hash = '#/settings'; render(); },
   'settings-save': () => {
     const f = $('#settings-form'); const st = S(); const num = ['passMark', 'periods', 'periodMinutes', 'breakAfter', 'breakMinutes', 'maxResit', 'bandExcellent', 'bandVgood', 'bandGood', 'absenceWarn', 'absenceLimit'];
     const nb = num.map(k => f.elements[k] ? +f.elements[k].value : 0);

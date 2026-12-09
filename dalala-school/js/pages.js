@@ -26,6 +26,7 @@ function eventItem(e) {
 
 /* ================= Dashboard ================= */
 function renderDashboard() {
+  if (isFin()) return renderFinDashboard();
   const T = today();
   const students = DB.all('students').filter(s => s.status === 'active');
   const fin = canView('invoices') || canView('payments') || canView('reports');
@@ -89,6 +90,67 @@ function renderDashboard() {
       ${mySchedule ? card(t('topClasses'), topClasses()) : card(t('latestAnnouncements'), anns.map(annCard).join('') || emptyState(t('noData')), `<a class="link" href="#/announcements">${t('viewAll')}</a>`)}
     </div>`;
 }
+/* ---------- finance-only mode ---------- */
+function renderFinDashboard() {
+  const T = today(); const students = DB.all('students').filter(s => s.status === 'active');
+  const invs = DB.all('invoices'); const billed = sum(invs, invNet), paid = sum(invs, invPaid);
+  const hour = new Date().getHours(); const greet = t(hour < 12 ? 'goodMorning' : 'goodEvening');
+  const live = canView('treasury') ? treasuryRows().filter(r => !r.voided) : [];
+  const bal = sum(live.filter(r => r.dir === 'in'), r => r.amount) - sum(live.filter(r => r.dir === 'out'), r => r.amount);
+  const salDue = canView('payroll') ? sum(DB.all('payroll'), payBal) : 0;
+  const quick = [
+    { ic: 'userPlus', l: t('addStudent'), act: 'quick-add', key: 'students', ok: canEdit('students') },
+    { ic: 'wallet', l: t('recordPayment'), act: 'quick-add', key: 'payments', ok: canEdit('payments') },
+    { ic: 'receipt', l: t('nav_invoices'), href: '#/invoices', ok: canView('invoices') },
+    { ic: 'chart', l: t('nav_treasury'), href: '#/treasury', ok: canView('treasury') },
+    { ic: 'chart', l: t('nav_reports'), href: '#/reports', ok: canView('reports') },
+  ].filter(q => q.ok);
+  const kpis = [
+    { ic: 'users', label: t('kpiStudents'), val: fmtNum(students.length), sub: `${fmtNum(DB.all('classes').length)} ${t('nav_classes')}`, c: 'c1', href: '#/students' },
+    { ic: 'receipt', label: t('totalBilled'), val: moneyText(billed), sub: `${fmtNum(invs.length)} ${t('invoicesLbl')}`, c: 'c2', href: '#/invoices' },
+    { ic: 'wallet', label: t('kpiCollected'), val: moneyText(paid), sub: `${fmtNum(pct(paid, billed), 1)}% ${t('ofBilled')}`, c: 'c4', href: '#/payments' },
+    { ic: 'alert', label: t('outstanding'), val: moneyText(Math.max(0, billed - paid)), sub: `${fmtNum(invs.filter(i => invStatus(i) === 'overdue').length)} ${t('overdueInvoices')}`, c: 'c5', href: '#/dues' },
+    ...(canView('treasury') ? [{ ic: 'chart', label: t('treasuryBalance'), val: moneyText(bal), sub: t('nav_treasury'), c: 'c3', href: '#/treasury' }] : []),
+    ...(canView('payroll') ? [{ ic: 'briefcase', label: t('salariesDue'), val: moneyText(salDue), sub: t('nav_payroll'), c: 'c6', href: '#/payroll' }] : []),
+  ];
+  const recent = DB.all('payments').filter(p => !p.voided).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 8);
+  const debtors = students.map(s => ({ s, b: sum(invs.filter(i => i.studentId === s.id && invStatus(i) === 'overdue'), invBalance) })).filter(x => x.b > 0).sort((a, b) => b.b - a.b).slice(0, 8);
+  return `<div class="hero"><div><h1>${greet}${t('comma')} ${esc(loc(USER))} 👋</h1><p>${fmtDate(T, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} · ${t('f_year')} ${esc(S().year)} · ${badge('info', t('finModeBadge'))}</p></div>
+      <div class="quick">${quick.map(q => q.href ? `<a class="qbtn" href="${q.href}">${icon(q.ic)}<span>${q.l}</span></a>` : `<button class="qbtn" data-act="${q.act}" data-key="${q.key}">${icon(q.ic)}<span>${q.l}</span></button>`).join('')}</div></div>
+    <div class="kpis">${kpis.map(kpi).join('')}</div>
+    <div class="grid-3">
+      ${card(t('finance'), `<div class="fin"><div class="fin-row"><span>${t('totalBilled')}</span><b>${moneyText(billed)}</b></div>
+        <div class="fin-row ok"><span>${t('f_paid')}</span><b>${moneyText(paid)}</b></div>${progress(pct(paid, billed), 'var(--ok)')}
+        <div class="fin-row bad"><span>${t('outstanding')}</span><b>${moneyText(Math.max(0, billed - paid))}</b></div></div>`, canView('invoices') ? `<a class="link" href="#/invoices">${t('viewAll')}</a>` : '')}
+      ${card(t('recentPayments'), recent.length ? `<ul class="list">${recent.map(p => { const inv = DB.get('invoices', p.invoiceId); const st = DB.get('students', inv && inv.studentId); return `<li>${st ? avatar(st) : ''}<div><b>${esc(st ? loc(st) : '—')}</b><small>${fmtDate(p.date)} · ${esc(p.receiptNo || '')}</small></div><span class="grow"></span><b>${fmtMoney(p.amount)}</b></li>`; }).join('')}</ul>` : emptyState(t('noData')), canView('payments') ? `<a class="link" href="#/payments">${t('viewAll')}</a>` : '')}
+      ${card(t('topDebtors'), debtors.length ? `<ul class="list">${debtors.map(x => `<li>${avatar(x.s)}<div><a class="link" href="#/student/${x.s.id}">${esc(loc(x.s))}</a><small>${esc(refLabel('classes', x.s.classId))}</small></div><span class="grow"></span><b style="color:var(--bad)">${fmtMoney(x.b)}</b></li>`).join('')}</ul>` : emptyState(t('noData')))}
+    </div>`;
+}
+function renderFinReports() {
+  const invs = DB.all('invoices'); const students = DB.all('students').filter(s => s.status === 'active');
+  const finRows = DB.all('feeTypes').map(f => { const ii = invs.filter(i => i.feeTypeId === f.id); return { f, n: ii.length, billed: sum(ii, invNet), paid: sum(ii, invPaid) }; });
+  const billed = sum(finRows, r => r.billed), paid = sum(finRows, r => r.paid);
+  const methods = ['cash', 'card', 'transfer', 'cheque'].map((m, i) => ({ label: t('opt_' + m), value: sum(DB.all('payments').filter(p => p.method === m && !p.voided), p => p.amount), color: ['#10b981', '#6366f1', '#06b6d4', '#f59e0b'][i] }));
+  const debtors = students.map(s => ({ s, b: sum(invs.filter(i => i.studentId === s.id && invStatus(i) === 'overdue'), invBalance) })).filter(x => x.b > 0).sort((a, b) => b.b - a.b).slice(0, 12);
+  const byClass = sortedClasses().map(c => { const ids = new Set(DB.all('students').filter(s => s.classId === c.id).map(s => s.id)); const ii = invs.filter(i => ids.has(i.studentId)); return { label: classLabel(c), value: Math.max(0, sum(ii, invNet) - sum(ii, invPaid)) }; }).filter(x => x.value > 0).sort((a, b) => b.value - a.value).slice(0, 8);
+  return `${pageHead(t('nav_reports'), t('sub_reports'), `<button class="btn ghost" data-act="rep-export" data-what="finance">${icon('download')}<span>${t('finance')}</span></button>`)}
+    <div class="grid-3">${card(t('financeByType'), `<div class="table-wrap"><table class="table"><thead><tr><th>${t('f_feeTypeId')}</th><th>${t('invoicesLbl')}</th><th>${t('totalBilled')}</th><th>${t('f_paid')}</th><th>${t('outstanding')}</th></tr></thead><tbody>
+      ${finRows.map(r => `<tr><td>${esc(loc(r.f))}</td><td>${fmtNum(r.n)}</td><td>${fmtMoney(r.billed)}</td><td>${fmtMoney(r.paid)}</td><td>${fmtMoney(r.billed - r.paid)}</td></tr>`).join('')}
+      <tr class="total-row"><td>${t('total')}</td><td>${fmtNum(invs.length)}</td><td>${fmtMoney(billed)}</td><td>${fmtMoney(paid)}</td><td>${fmtMoney(billed - paid)}</td></tr></tbody></table></div>`, '', 'span-2')}
+      ${card(t('paymentMethods'), donut(methods, { center: fmtNum(pct(paid, billed), 0) + '%', sub: t('ofBilled') }))}</div>
+    <div class="grid-2">${card(t('outstanding') + ' — ' + t('nav_classes'), byClass.length ? hbars(byClass.map(x => ({ label: x.label, value: Math.round(x.value) }))) : emptyState(t('noData')))}
+      ${card(t('topDebtors'), debtors.length ? `<ul class="list">${debtors.map(x => `<li>${avatar(x.s)}<div><a class="link" href="#/student/${x.s.id}">${esc(loc(x.s))}</a><small>${esc(refLabel('classes', x.s.classId))}</small></div><span class="grow"></span><b style="color:var(--bad)">${fmtMoney(x.b)}</b></li>`).join('')}</ul>` : emptyState(t('noData')))}</div>`;
+}
+function renderFinStudent(s, headerActions) {
+  const invs = DB.all('invoices').filter(i => i.studentId === s.id); const bal = sum(invs, invBalance); const paid = sum(invs, invPaid);
+  const pays = DB.all('payments').filter(p => invs.some(i => i.id === p.invoiceId) && !p.voided).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const info = [['f_code', s.code], ['f_guardianName', LANG === 'en' && s.guardianNameEn ? s.guardianNameEn : s.guardianName], ['f_guardianPhone', s.guardianPhone], ['f_classId', refLabel('classes', s.classId)], ['f_status', t('opt_' + s.status)], ['f_enrollDate', s.enrollDate ? fmtDate(s.enrollDate) : '—']];
+  return studentHeader(s, headerActions) + `<div class="kpis">${kpi({ ic: 'receipt', label: t('totalBilled'), val: moneyText(sum(invs, invNet)), sub: `${fmtNum(invs.length)} ${t('invoicesLbl')}`, c: 'c2' })}${kpi({ ic: 'wallet', label: t('f_paid'), val: moneyText(paid), c: 'c4' })}${kpi({ ic: 'alert', label: t('balanceDue'), val: moneyText(bal), c: bal > 0 ? 'c5' : 'c2' })}</div>
+    <div class="grid-2">${card(t('personalInfo'), `<div class="info-grid">${info.map(([l, v]) => `<div><span>${t(l)}</span><b>${esc(v || '—')}</b></div>`).join('')}</div>`)}
+      ${canView('invoices') ? card(t('fees'), invs.length ? `<table class="table compact"><thead><tr><th>${t('f_feeTypeId')}</th><th>${t('f_net')}</th><th>${t('f_balance')}</th><th>${t('f_status')}</th></tr></thead><tbody>${invs.map(i => `<tr><td>${esc(refLabel('feeTypes', i.feeTypeId))}<small class="muted d-block">${esc(i.number)} · ${fmtDate(i.dueDate)}</small></td><td>${fmtMoney(invNet(i))}</td><td>${fmtMoney(invBalance(i))}</td><td>${badge(invStatus(i))}</td></tr>`).join('')}</tbody></table>` : emptyState(t('noData'))) : ''}</div>
+    ${pays.length ? card(t('nav_payments'), `<ul class="list">${pays.slice(0, 12).map(p => `<li><div><b>${esc(p.receiptNo || '')}</b><small>${fmtDate(p.date)} · ${t('opt_' + p.method)}</small></div><span class="grow"></span><b>${fmtMoney(p.amount)}</b></li>`).join('')}</ul>`) : ''}`;
+}
+
 function topClasses() {
   const res = sortedClasses().map(c => { const r = studentsOfClass(c.id).map(s => termResult(s, 1).avg).filter(x => x != null); return { label: classLabel(c), value: r.length ? sum(r) / r.length : null }; })
     .filter(x => x.value != null).sort((a, b) => b.value - a.value).slice(0, 6);
@@ -368,6 +430,7 @@ function studentHeader(s, actions = '') {
 }
 function renderStudent(p) {
   const s = DB.get('students', p.id); if (!s) return emptyState(t('notFound'));
+  if (isFin()) return renderFinStudent(s, `<a class="btn ghost" href="#/students">${icon(LANG === 'ar' ? 'chevR' : 'chevL')}<span>${t('back')}</span></a>${canEdit('students') ? `<button class="btn primary" data-act="crud-edit" data-key="students" data-id="${s.id}">${icon('edit')}<span>${t('edit')}</span></button>` : ''}`);
   return studentHeader(s, `<a class="btn ghost" href="#/students">${icon(LANG === 'ar' ? 'chevR' : 'chevL')}<span>${t('back')}</span></a>
     ${can(['admin', 'teacher']) ? `<button class="btn wa" data-act="wa-student" data-id="${s.id}">${icon('whatsapp')}<span>${t('waGuardian')}</span></button>` : ''}
     ${canEdit('students') ? `<button class="btn primary" data-act="crud-edit" data-key="students" data-id="${s.id}">${icon('edit')}<span>${t('edit')}</span></button>` : ''}`) + studentSections(s);
@@ -385,6 +448,7 @@ function renderPortal(p) {
 
 /* ================= Reports ================= */
 function renderReports() {
+  if (isFin()) return renderFinReports();
   const students = DB.all('students').filter(s => s.status === 'active');
   const byGrade = range(1, 12).map(g => ({ label: String(g), value: students.filter(s => DB.get('classes', s.classId)?.grade === g).length }));
   const gender = [{ label: t('opt_male'), value: students.filter(s => s.gender === 'male').length, color: '#6366f1' }, { label: t('opt_female'), value: students.filter(s => s.gender === 'female').length, color: '#ec4899' }];
@@ -437,6 +501,7 @@ function renderSettings() {
   const st = S();
   const f = (k, type = 'text', extra = '') => `<label class="field"><span>${t('f_' + k)}</span><input class="input" type="${type}" name="${k}" value="${esc(st[k])}" ${extra}></label>`;
   return `${pageHead(t('nav_settings'), t('sub_settings'))}
+    ${card(t('modeTitle'), `<div class="btn-row"><button class="btn ${isFin() ? 'ghost' : 'primary'}" data-act="set-mode" data-mode="full">${t('modeFull')}</button><button class="btn ${isFin() ? 'primary' : 'ghost'}" data-act="set-mode" data-mode="finance">${t('modeFinance')}</button></div><p class="hint">${t('modeHint')}</p>`)}
     <form id="settings-form">
     ${card(t('schoolInfo'), `<div class="form-grid">${f('schoolName')}${f('schoolNameEn', 'text', 'dir="ltr"')}${f('principal')}${f('principalEn', 'text', 'dir="ltr"')}${f('address')}${f('addressEn', 'text', 'dir="ltr"')}${f('phone', 'tel')}${f('email', 'email', 'dir="ltr"')}</div>`)}
     ${card(t('authoritySettings'), `<div class="form-grid">
@@ -445,11 +510,11 @@ function renderSettings() {
       ${f('ministry')}${f('ministryEn', 'text', 'dir="ltr"')}${f('supervision')}${f('supervisionEn', 'text', 'dir="ltr"')}
       <label class="field"><span>${t('f_municipality')}</span><input class="input" name="municipality" value="${esc(st.municipality)}" list="dl-mun"><datalist id="dl-mun">${LY_MUNICIPALITIES.map(m => `<option value="${m}">`).join('')}</datalist></label>
       ${f('schoolCode', 'text', 'dir="ltr"')}</div>`)}
-    ${card(t('gradingSettings'), `<div class="form-grid">${f('passMark', 'number', 'min="0" max="100"')}${f('maxResit', 'number', 'min="0" max="12"')}
+    ${isFin() ? '<div hidden>' : ''}${card(t('gradingSettings'), `<div class="form-grid">${f('passMark', 'number', 'min="0" max="100"')}${f('maxResit', 'number', 'min="0" max="12"')}
       ${f('bandExcellent', 'number', 'min="0" max="100"')}${f('bandVgood', 'number', 'min="0" max="100"')}${f('bandGood', 'number', 'min="0" max="100"')}<span></span>
       ${f('absenceWarn', 'number', 'min="0" max="100"')}${f('absenceLimit', 'number', 'min="0" max="100"')}
       <label class="field row full"><input type="checkbox" name="validateNid" ${st.validateNid ? 'checked' : ''}><span>${t('f_validateNid')}</span></label></div>
-      <p class="hint">${t('gradingHint')}</p>`)}
+      <p class="hint">${t('gradingHint')}</p>`)}${isFin() ? '</div>' : ''}
     ${card(t('academicSettings'), `<div class="form-grid">${f('year')}${f('currency')}${f('periods', 'number', 'min="1" max="12"')}
       ${f('startTime', 'time')}${f('periodMinutes', 'number', 'min="20" max="120"')}${f('breakAfter', 'number', 'min="0" max="12"')}${f('breakMinutes', 'number', 'min="0" max="90"')}
       <div class="field full"><span>${t('f_workDays')}</span><div class="days">${range(0, 6).map(d => `<label class="day"><input type="checkbox" name="wd" value="${d}" ${st.workDays.includes(d) ? 'checked' : ''}><span>${dayName(d)}</span></label>`).join('')}</div></div></div>

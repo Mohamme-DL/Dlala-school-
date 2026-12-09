@@ -8,7 +8,10 @@ const ADMIN_ONLY_PAGES = ['users', 'settings'];
 const EXTRA_EDIT = ['attendance', 'marks', 'docs'];          // sections that have an edit right without being a CRUD entity
 const EDIT_DEFAULT = { attendance: ['admin', 'clerk', 'teacher'], marks: ['admin', 'teacher'], docs: ['admin', 'clerk'] };
 
-function menuItems() { return MENU.flatMap(g => g.items).filter(i => i.id !== 'portal'); }
+/* Finance-only mode (Settings): the academic side is hidden and cannot be reached, even by the administrator. */
+const FIN_PAGES = ['dashboard', 'students', 'student', 'classes', 'employees', 'employee', 'payroll', 'salaryPays', 'invoices', 'payments', 'feeTypes', 'dues', 'treasury', 'reports', 'users', 'settings', 'docs'];
+const isFin = () => (typeof S === 'function' && S().mode === 'finance');
+function menuItems() { return MENU.flatMap(g => g.items).filter(i => i.id !== 'portal' && (!isFin() || FIN_PAGES.includes(i.id))); }
 /* sections shown in the permissions table, in menu order (+ personal documents) */
 function permSections() {
   const ids = menuItems().map(i => i.id).filter(id => !ADMIN_ONLY_PAGES.includes(id));
@@ -31,6 +34,7 @@ function userPerms(u) {
 }
 function hasPerm(p) {
   if (!USER) return false;
+  if (isFin() && !FIN_PAGES.includes(p.slice(2))) return false;
   if (USER.role === 'admin') return true;
   const sec = p.slice(2);
   if (ADMIN_ONLY_PAGES.includes(sec)) return false;
