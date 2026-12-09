@@ -324,8 +324,11 @@ function createServer({ port, key, dir, onEvent = () => {}, rules = {} }) {
           state.data = msg.data || {}; state.version++; log.length = 0; try { store.replaceAll(state.data, state.version); } catch (e) { onEvent('error', e.message); } for (const w of waiters) w(); waiters.clear();
           onEvent('init', cid); return send(200, { version: state.version });
         }
-        const a = authorizeOps(msg.ops, viewer, state.data); if (a.error) return send(403, a);
-        const r = apply(a.ops, cid); return send(200, { version: r.version, changes: filterOps(r.changes, viewer, state.data) });
+        try {
+          if (msg.ops !== undefined && !Array.isArray(msg.ops)) return send(400, { error: 'bad ops' });
+          const a = authorizeOps(msg.ops, viewer, state.data); if (a.error) return send(403, a);
+          const r = apply(a.ops, cid); return send(200, { version: r.version, changes: filterOps(r.changes, viewer, state.data) });
+        } catch (e) { onEvent('error', 'apply: ' + e.message); return send(400, { error: 'bad ops' }); } // a malformed request must never stop the shared server
       });
       return undefined;
     }

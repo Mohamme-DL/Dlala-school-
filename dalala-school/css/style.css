@@ -118,7 +118,7 @@ a.who:hover span { color: var(--primary); }
 .nav-i.on .ic { stroke-width: 2.4; }
 .side-foot { padding: 14px 20px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
 .main { flex: 1; margin-inline-start: var(--side); min-width: 0; display: flex; flex-direction: column; }
-.topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 12px 28px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 12px 28px; background: var(--bg); background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 .crumbs { display: flex; flex-direction: column; line-height: 1.25; }
 .crumbs span { font-size: 12px; color: var(--muted); }
 .crumbs b { font-size: 15px; }
@@ -255,7 +255,7 @@ a.kpi[href]:hover { transform: translateY(-2px); border-color: var(--primary); }
 .ev-date { width: 50px; height: 50px; border-radius: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary); flex-shrink: 0; line-height: 1.1; }
 .ev-date b { font-size: 18px; } .ev-date span { font-size: 11px; font-weight: 700; }
 .t-holiday { --tc: #8b5cf6; } .t-exam { --tc: #ef4444; } .t-activity { --tc: #10b981; } .t-meeting { --tc: #0ea5e9; } .t-trip { --tc: #f59e0b; }
-.ev-date[class*="t-"] { background: color-mix(in srgb, var(--tc) 14%, transparent); color: var(--tc); }
+.ev-date[class*="t-"] { background: var(--panel-2, var(--panel)); background: color-mix(in srgb, var(--tc) 14%, transparent); color: var(--tc); }
 .sched { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .sched li { display: grid; grid-template-columns: 100px 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--panel-2); border-inline-start: 4px solid var(--c); }
 .sched .time { grid-row: span 2; font-weight: 700; font-size: 13px; color: var(--muted); }
@@ -292,8 +292,8 @@ a.kpi[href]:hover { transform: translateY(-2px); border-color: var(--primary); }
 .tt-time b { display: block; font-size: 16px; color: var(--text); }
 .tt-time small { font-size: 11px; color: var(--muted); font-weight: 600; }
 .tt td { padding: 0; height: 64px; }
-.slot { height: 100%; min-height: 60px; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; justify-content: center; background: color-mix(in srgb, var(--c) 12%, var(--panel)); border-inline-start: 4px solid var(--c); }
-.slot b { font-size: 13px; color: color-mix(in srgb, var(--c) 75%, var(--text)); }
+.slot { height: 100%; min-height: 60px; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; justify-content: center; background: var(--panel); background: color-mix(in srgb, var(--c) 12%, var(--panel)); border-inline-start: 4px solid var(--c); }
+.slot b { font-size: 13px; color: var(--text); color: color-mix(in srgb, var(--c) 75%, var(--text)); }
 .slot small { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slot.empty { background: var(--panel-2); border: 1px dashed var(--line); align-items: center; color: var(--soft); }
 td.editable { cursor: pointer; }
@@ -314,7 +314,7 @@ td.editable:hover .slot { outline: 2px solid var(--primary); outline-offset: -2p
 .cal-cell.today { border: 2px solid var(--primary); }
 .cal-cell.today .cal-n { background: var(--primary); color: #fff; }
 .cal-n { font-weight: 700; font-size: 13px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; }
-.chip { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: color-mix(in srgb, var(--tc, var(--primary)) 16%, transparent); color: var(--tc, var(--primary)); }
+.chip { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--primary-soft); background: color-mix(in srgb, var(--tc, var(--primary)) 16%, transparent); color: var(--tc, var(--primary)); }
 .more { font-size: 11px; color: var(--muted); }
 .legend i[class*="t-"] { background: var(--tc); }
 
@@ -522,7 +522,7 @@ td.editable:hover .slot { outline: 2px solid var(--primary); outline-offset: -2p
 .net-mode { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; }
 .net-mode input { position: absolute; opacity: 0; pointer-events: none; }
 .net-mode small { color: var(--muted); font-size: 12px; }
-.net-mode.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.net-mode.on { border-color: var(--primary); background: var(--primary-soft); background: color-mix(in srgb, var(--primary) 8%, transparent); }
 .net-host-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; padding: 12px; border-radius: 12px; background: var(--panel-2); }
 .net-host-info > div { display: flex; flex-direction: column; gap: 2px; } .net-host-info span { color: var(--muted); font-size: 12px; }
 .net-key { font-size: 18px; letter-spacing: 2px; font-family: Consolas, monospace; }

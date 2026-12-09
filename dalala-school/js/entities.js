@@ -513,7 +513,26 @@ function openForm(key, id, preset = {}) {
   });
 }
 
+/* A record that other records point to (a class with students, a student with invoices, a fee type used by invoices…) must not be deleted: it would leave orphans that vanish from lists and break receipts and the treasury. */
+function deleteBlockers(key, id) {
+  const out = [];
+  for (const [ek, cfg] of Object.entries(ENT)) {
+    if (ek === key) continue;
+    for (const f of cfg.fields) {
+      if (f.type !== 'ref' || f.ref !== key) continue;
+      const n = (DB.all(ek) || []).filter(r => r[f.k] === id).length;
+      if (n) out.push(`${t('ent_' + ek)} (${fmtNum(n)})`);
+    }
+  }
+  if (key === 'exams' || key === 'subjects') {
+    const n = Object.keys(DB.d.marks || {}).filter(k => { const [e, s] = k.split('|'); return (key === 'exams' ? e : s) === id && Object.keys(DB.d.marks[k] || {}).length; }).length;
+    if (n) out.push(`${t('nav_marks')} (${fmtNum(n)})`);
+  }
+  return [...new Set(out)];
+}
 function deleteRecord(key, id) {
+  const used = deleteBlockers(key, id);
+  if (used.length) return toast(`${t('errInUse')} — ${t('inUseIn')}: ${used.join('، ')}`, 'err');
   confirmBox(t('confirmDelete'), () => {
     DB.remove(key, id);
     if (key === 'invoices') DB.d.payments = DB.d.payments.filter(p => p.invoiceId !== id);
