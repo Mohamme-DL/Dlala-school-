@@ -529,6 +529,7 @@ function renderSettings() {
       <button class="btn ghost" data-act="backup">${icon('download')}<span>${t('backup')}</span></button>
       <label class="btn ghost">${icon('upload')}<span>${t('restore')}</span><input type="file" accept="application/json,.json" hidden data-chg="restore"></label>
       <button class="btn ghost" data-act="reset-demo">${icon('refresh')}<span>${t('resetDemo')}</span></button>
+      <button class="btn ghost" data-act="load-ref">${icon('layers')}<span>${t('loadRef')}</span></button>
       <button class="btn danger" data-act="wipe">${icon('trash')}<span>${t('wipeData')}</span></button></div>`)}`;
 }
 

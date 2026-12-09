@@ -88,7 +88,19 @@ const DB = {
     this.d = { version: 1, settings, att: {}, marks: {}, tt: {} };
     COLS.forEach(c => { this.d[c] = []; });
     this.d.users = [admin || { id: uid(), username: 'admin', password: 'admin123', name: 'مدير النظام', role: 'admin', active: true }];
+    this.loadReference();     // general data stays: nobody has to type the curriculum, the classes or the usual fee types again
     this.save();
+  },
+  /* General (reference) data: Libyan curriculum subjects, one class list for grades 1-12, the usual fee types and the fixed
+     national holidays. Adds only what is missing, never changes or duplicates what already exists. Returns what was added. */
+  loadReference() {
+    const src = seedData(); const n = { subjects: 0, classes: 0, feeTypes: 0, events: 0 }; const now = Date.now();
+    const keys = (c, f) => new Set((this.d[c] || []).map(f));
+    const subs = keys('subjects', s => s.code); src.subjects.forEach(s => { if (!subs.has(s.code)) { this.d.subjects.push({ ...s, createdAt: now }); n.subjects++; } });
+    const cls = keys('classes', c => c.grade + '|' + c.section); src.classes.forEach(c => { if (!cls.has(c.grade + '|' + c.section)) { this.d.classes.push({ id: c.id, grade: c.grade, section: c.section, track: c.track, room: '', capacity: c.capacity, createdAt: now }); n.classes++; } });
+    const fts = keys('feeTypes', f => f.name); src.feeTypes.forEach(f => { if (!fts.has(f.name)) { this.d.feeTypes.push({ ...f, createdAt: now }); n.feeTypes++; } });
+    const evs = keys('events', e => e.title + '|' + String(e.date).slice(5)); src.events.filter(e => e.type === 'holiday' && !e.endDate).forEach(e => { if (!evs.has(e.title + '|' + String(e.date).slice(5))) { this.d.events.push({ ...e, createdAt: now }); n.events++; } });
+    this.save(); return n;
   },
 };
 

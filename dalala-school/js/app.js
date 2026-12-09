@@ -223,6 +223,7 @@ const ACT = {
   },
   backup: async () => { const files = await filesForBackup().catch(() => ({})); downloadFile(`dalala-backup-${today()}.json`, JSON.stringify(Object.keys(files).length ? { ...DB.d, __files: files } : DB.d), 'application/json'); },
   'reset-demo': () => confirmBox(t('resetConfirm'), () => { DB.reset(); restoreSession(); if (!USER) { logout(); return; } toast(t('done')); render(); }),
+  'load-ref': () => { const n = DB.loadReference(); const tot = n.subjects + n.classes + n.feeTypes + n.events; toast(tot ? `${t('refLoaded')}: ${fmtNum(n.subjects)} ${t('nav_subjects')} · ${fmtNum(n.classes)} ${t('nav_classes')} · ${fmtNum(n.feeTypes)} ${t('nav_feeTypes')} · ${fmtNum(n.events)} ${t('nav_calendar')}` : t('refAlready')); render(); },
   wipe: () => confirmBox(t('wipeConfirm'), () => { DB.wipe(); restoreSession(); if (!USER) { logout(); return; } toast(t('done')); render(); }),
 };
 Object.assign(ACT, {
